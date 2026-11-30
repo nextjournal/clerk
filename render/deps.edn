@@ -10,6 +10,6 @@
         io.github.nextjournal/clojure-mode {:git/sha "1f55406087814a0dda6806396aa596dbe13ea302"}
         thheller/shadow-cljs {:mvn/version "3.2.0"}
         io.github.squint-cljs/cherry {;;:local/root "/Users/borkdude/dev/cherry"
-                                      :git/sha "4b4e421"
-                                      :git/tag "v0.6.38"
+                                      :git/sha "687f1ee"
+                                      :git/tag "v0.6.39"
                                       :exclusions [org.babashka/sci]}}}
