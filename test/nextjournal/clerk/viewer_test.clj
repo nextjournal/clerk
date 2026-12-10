@@ -474,7 +474,7 @@
                    (map (comp :id :nextjournal/render-opts :nextjournal/presented)))]
       (is (= 5 (count ids)))
       (is (every? (every-pred not-empty string?) ids))
-      (is (distinct? ids))))
+      (is (apply distinct? ids))))
 
   (testing "Clerk fragments and comments render values from def vars"
     (is (= 3
