@@ -207,7 +207,7 @@
                 "console.log(nextjournal.clerk.sci_env.ssr(" (pr-str (pr-str state )) "))")]
     #_(spit "in.mjs" in)
     (sh
-     {:out :string :in in :err :inherit}
+     {:out :string :in in :err :string}
      "node"
      "--abort-on-uncaught-exception"
      "--input-type=module"
@@ -234,7 +234,8 @@
       (do
         (report-fn {:stage :done :duration duration})
         (assoc static-app-opts :html out))
-      (throw (ex-info (str "Clerk ssr! failed\n" out "\n" err) result)))))
+      (throw (ex-info (str "Clerk ssr! failed with exit code " exit "\n" err)
+                      (select-keys result [:out :err :exit]))))))
 
 (defn cleanup [build-opts]
   (cond-> (select-keys build-opts
