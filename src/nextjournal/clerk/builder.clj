@@ -2,7 +2,7 @@
   "Clerk's Static App Builder."
   (:require [babashka.fs :as fs]
             [babashka.http-client :as http]
-            [babashka.process :refer [sh]]
+            [babashka.process :as p :refer [sh]]
             [clojure.java.browse :as browse]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -169,8 +169,8 @@
            :path->doc path->doc
            :paths (vec (keys path->doc)))))
 
-(defn download-text-file [url]
-  (:body (http/get url)))
+(def download-text-file
+  (memoize (fn [url] (:body (http/get url {:timeout 60000})))))
 
 (defn local-js [url tmp-dir]
   (if (str/starts-with? url "http")
@@ -187,6 +187,8 @@
       tmp)
     url))
 
+(def ^:private ssr-timeout-ms 120000)
+
 (defn- node-ssr!
   [{:keys [viewer-js state]
     :or {viewer-js
@@ -202,16 +204,19 @@
                   (format (str "import * as katex from \"%s\";"
                                "globalThis.clerk$katex = katex;")
                           katex-js))
-                "globalThis.CLERK_SSR = true;
-                new Promise((resolve) => { setTimeout(resolve, 2000)});\n"
-                "console.log(nextjournal.clerk.sci_env.ssr(" (pr-str (pr-str state )) "))")]
+                "globalThis.CLERK_SSR = true;\n"
+                "process.stdout.write(nextjournal.clerk.sci_env.ssr(" (pr-str (pr-str state)) ") + '\\n', () => process.exit(0));")
+        proc (p/process {:out :string :in in :err :string}
+                        "node"
+                        "--abort-on-uncaught-exception"
+                        "--input-type=module"
+                        "--trace-warnings")
+        result (deref (future @proc) ssr-timeout-ms ::timeout)]
     #_(spit "in.mjs" in)
-    (sh
-     {:out :string :in in :err :string}
-     "node"
-     "--abort-on-uncaught-exception"
-     "--input-type=module"
-     "--trace-warnings")))
+    (if (= ::timeout result)
+      (do (p/destroy-tree proc)
+          (throw (ex-info (str "Clerk ssr! timed out after " ssr-timeout-ms "ms") {})))
+      result)))
 
 (comment
   (declare so) ;; captured in REPL in ssr! function
