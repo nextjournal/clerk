@@ -169,8 +169,17 @@
            :path->doc path->doc
            :paths (vec (keys path->doc)))))
 
+(def ^:private download-timeout-ms 120000)
+
 (def download-text-file
-  (memoize (fn [url] (:body (http/get url {:timeout 60000})))))
+  (memoize
+   (fn [url]
+     (let [resp (try (deref (http/get url {:async true}) download-timeout-ms ::timeout)
+                     (catch java.util.concurrent.ExecutionException e
+                       (throw (ex-cause e))))]
+       (when (= ::timeout resp)
+         (throw (ex-info (str "Downloading " url " timed out after " download-timeout-ms "ms") {:url url})))
+       (:body resp)))))
 
 (defn local-js [url tmp-dir]
   (if (str/starts-with? url "http")
