@@ -153,13 +153,15 @@
     @!state))
 
 (defn ^js use-d3-require [package]
-  (let [p (react/useMemo #(apply d3-require/require
-                                 (cond-> package
-                                   (string? package)
-                                   list))
-                         #js[(str package)])]
-    (use-promise p)))
+  (when-not (unchecked-get js/globalThis "CLERK_SSR")
+    (let [p (react/useMemo #(apply d3-require/require
+                                   (cond-> package
+                                     (string? package)
+                                     list))
+                           #js[(str package)])]
+      (use-promise p))))
 
 (defn ^js use-dynamic-import [mod]
-  (let [p (use-memo #(esm/dynamic-import mod) [mod])]
-    (use-promise p)))
+  (when-not (unchecked-get js/globalThis "CLERK_SSR")
+    (let [p (use-memo #(esm/dynamic-import mod) [mod])]
+      (use-promise p))))
